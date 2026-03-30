@@ -121,6 +121,10 @@
         <span class="value" id="ip-address"></span>
       </div>
       <div class="info-row">
+        <span class="label">Battery</span>
+        <span class="value" id="battery-pct"></span>
+      </div>
+      <div class="info-row">
         <span class="label">Free Memory</span>
         <span class="value" id="free-heap"></span>
       </div>
@@ -141,6 +145,9 @@
         const data = await response.json();
         document.getElementById('version').textContent = data.version || 'N/A';
         document.getElementById('ip-address').textContent = data.ip || 'N/A';
+        const bp = data.batteryPercentage;
+        document.getElementById('battery-pct').textContent =
+          typeof bp === 'number' && !Number.isNaN(bp) ? Math.round(bp) + '%' : 'N/A';
         document.getElementById('free-heap').textContent = data.freeHeap
           ? data.freeHeap.toLocaleString() + ' bytes'
           : 'N/A';
