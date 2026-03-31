@@ -73,6 +73,7 @@ curl http://crosspoint.local/api/status
   "ip": "192.168.1.100",
   "mode": "STA",
   "rssi": -45,
+  "batteryPercentage": 85,
   "freeHeap": 123456,
   "uptime": 3600
 }
@@ -84,6 +85,7 @@ curl http://crosspoint.local/api/status
 | `ip`       | string | Device IP address                                         |
 | `mode`     | string | `"STA"` (connected to WiFi) or `"AP"` (access point mode) |
 | `rssi`     | number | WiFi signal strength in dBm (0 in AP mode)                |
+| `batteryPercentage` | number | Battery level (0–100)                                 |
 | `freeHeap` | number | Free heap memory in bytes                                 |
 | `uptime`   | number | Seconds since device boot                                 |
 
