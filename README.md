@@ -1,4 +1,7 @@
-# CrossPoint Reader
+# Quill Reader
+
+> **Personal fork (`quill-reader`):** Quill Reader is a fork of [CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader)—an incredible foundation for open firmware on the Xteink X4. Quill aims to extend that foundation with useful functionality and potentially new features. This fork is maintained for personal use. You are, of course, welcome to use it but support will not be provided at the moment. For upstream documentation, releases, and community contribution, see the [canonical CrossPoint repository](https://github.com/crosspoint-reader/crosspoint-reader). The README of the original CrossPoint Reader is left in-tact below.
+
 
 Firmware for the **Xteink X4** e-paper display reader (unaffiliated with Xteink).
 Built using **PlatformIO** and targeting the **ESP32-C3** microcontroller.
