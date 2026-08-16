@@ -24,6 +24,7 @@
 #include "TextSettingsActivity.h"
 #include "activities/network/WifiSelectionActivity.h"
 #include "activities/util/IntervalSelectionActivity.h"
+#include "activities/util/KeyboardEntryActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -414,6 +415,25 @@ void SettingsActivity::toggleCurrentSetting() {
         break;
     }
     return;  // Results will be handled in the result handler, so we can return early here
+  } else if (setting.type == SettingType::STRING) {
+    // Device settings UI edits only direct char[] string settings (e.g. nickname).
+    if (setting.stringMaxLen == 0) return;
+    char* destPtr = reinterpret_cast<char*>(&SETTINGS) + setting.stringOffset;
+    const size_t maxChars = setting.stringMaxLen - 1;
+    const std::string currentValue = destPtr;
+
+    startActivityForResult(
+        std::make_unique<KeyboardEntryActivity>(renderer, mappedInput, I18N.get(setting.nameId), currentValue, maxChars),
+        [destPtr, stringMaxLen = setting.stringMaxLen](const ActivityResult& result) {
+          if (result.isCancelled) return;
+
+          const std::string entered = std::get<KeyboardResult>(result.data).text;
+          strncpy(destPtr, entered.c_str(), stringMaxLen - 1);
+          destPtr[stringMaxLen - 1] = '\0';
+
+          SETTINGS.saveToFile();
+        });
+    return;
   } else {
     return;
   }
@@ -520,19 +540,32 @@ void SettingsActivity::render(RenderLock&&) {
           } else {
             valueText = std::to_string(SETTINGS.*(setting.valuePtr));
           }
+        } else if (setting.type == SettingType::STRING) {
+          if (setting.stringGetter) {
+            valueText = setting.stringGetter();
+          } else if (setting.stringMaxLen > 0) {
+            const char* ptr = reinterpret_cast<const char*>(&SETTINGS) + setting.stringOffset;
+            valueText = ptr;
+          }
+          if (valueText.empty()) {
+            valueText = tr(STR_NOT_SET);
+          }
         }
         return valueText;
       },
       true);
 
   // Draw help text
-  const auto confirmLabel =
-      (selectedSettingIndex == 0)
-          ? I18N.get(categoryNames[(selectedCategoryIndex + 1) % categoryCount])
-          : (selectedSettingIndex > 0 && (*currentSettings)[selectedSettingIndex - 1].nameId == StrId::STR_TIME_TO_SLEEP
-                 ? tr(STR_SELECT)
-                 : tr(STR_TOGGLE));
-
+  const char* confirmLabel = nullptr;
+  if (selectedSettingIndex == 0) {
+    confirmLabel = I18N.get(categoryNames[(selectedCategoryIndex + 1) % categoryCount]);
+  } else {
+    const auto& selectedSetting = (*currentSettings)[selectedSettingIndex - 1];
+    confirmLabel = (selectedSetting.type == SettingType::ACTION || selectedSetting.type == SettingType::STRING ||
+                    selectedSetting.nameId == StrId::STR_TIME_TO_SLEEP)
+                        ? tr(STR_SELECT)
+                        : tr(STR_TOGGLE);
+  }
   const auto labels = mappedInput.mapLabels(tr(STR_BACK), confirmLabel, tr(STR_DIR_UP), tr(STR_DIR_DOWN));
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 
