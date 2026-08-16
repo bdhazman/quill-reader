@@ -15,6 +15,48 @@
 #include "components/UITheme.h"
 #include "fontIds.h"
 
+namespace {
+String buildHostnameWithNickname() {
+  String mac = WiFi.macAddress();
+  mac.replace(":", "");
+
+  String base = SETTINGS.nickname[0] != '\0' ? SETTINGS.nickname : "CrossPoint-Reader";
+  String sanitized;
+  sanitized.reserve(base.length());
+  for (size_t i = 0; i < base.length(); i++) {
+    const char c = base[i];
+    if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-') {
+      sanitized += c;
+    } else if (c == ' ' || c == '_' || c == '.') {
+      sanitized += '-';
+    }
+  }
+
+  while (sanitized.indexOf("--") >= 0) {
+    sanitized.replace("--", "-");
+  }
+  if (sanitized.length() == 0) {
+    sanitized = "CrossPoint-Reader";
+  }
+  if (sanitized.length() > 24) {
+    sanitized = sanitized.substring(0, 24);
+  }
+
+  // Hostnames shouldn't start/end with '-'
+  while (sanitized.length() > 0 && sanitized[0] == '-') {
+    sanitized.remove(0, 1);
+  }
+  while (sanitized.length() > 0 && sanitized[sanitized.length() - 1] == '-') {
+    sanitized.remove(sanitized.length() - 1, 1);
+  }
+  if (sanitized.length() == 0) {
+    sanitized = "CrossPoint-Reader";
+  }
+
+  return sanitized + "-" + mac;
+}
+}  // namespace
+
 void WifiSelectionActivity::onEnter() {
   Activity::onEnter();
 
@@ -360,10 +402,8 @@ void WifiSelectionActivity::attemptConnection() {
   WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
   WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
 
-  // Set hostname so routers show "CrossPoint-Reader-AABBCCDDEEFF" instead of "esp32-XXXXXXXXXXXX"
-  String mac = WiFi.macAddress();
-  mac.replace(":", "");
-  String hostname = "CrossPoint-Reader-" + mac;
+  // Set hostname so routers show user-defined device name when available.
+  String hostname = buildHostnameWithNickname();
   WiFi.setHostname(hostname.c_str());
 
   if (selectedRequiresPassword && !enteredPassword.empty()) {
